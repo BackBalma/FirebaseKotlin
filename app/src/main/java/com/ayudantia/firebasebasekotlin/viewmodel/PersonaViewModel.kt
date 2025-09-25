@@ -10,6 +10,7 @@ import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.UUID
 
 class PersonaViewModel : ViewModel(){
     private val db= Firebase.firestore
@@ -29,6 +30,57 @@ class PersonaViewModel : ViewModel(){
                     it.toObject(Persona::class.java)
                 }
                 listaMutablePersonas.postValue(personas)
+            }
+            catch (e: Exception){
+                e.printStackTrace()
+            }
+        }
+    }
+    fun agregarPersonas(persona: Persona){
+        persona.id= UUID.randomUUID().toString()
+        viewModelScope.launch(Dispatchers.IO){
+            try {
+                db.collection("personas")
+                    .document(persona.id)
+                    .set(persona).await()
+                listaMutablePersonas.postValue(
+                    listaMutablePersonas.value?.plus(persona)
+                )
+            }
+            catch (e: Exception){
+                e.printStackTrace()
+            }
+        }
+    }
+    fun actualizarPersona(persona: Persona){
+        viewModelScope.launch(Dispatchers.IO){
+            try {
+                db.collection("personas")
+                    .document(persona.id)
+                    .update(persona.toMap())
+                    .await()
+                listaMutablePersonas.postValue(
+                    listaMutablePersonas.value?.map {
+                        if(it.id==persona.id) persona else it
+                    }
+                )
+            }
+            catch (e: Exception){
+                e.printStackTrace()
+            }
+        }
+    }
+    fun borrarPersona(id: String){
+        viewModelScope.launch(Dispatchers.IO){
+            try {
+                db.collection("personas")
+                    .document(id)
+                    .delete().await()
+                listaMutablePersonas.postValue(
+                    listaMutablePersonas.value?.filter {
+                        it.id!=id
+                    }
+                )
             }
             catch (e: Exception){
                 e.printStackTrace()
